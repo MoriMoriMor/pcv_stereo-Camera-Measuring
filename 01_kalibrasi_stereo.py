@@ -145,6 +145,7 @@ def save_rectification_preview(
 
 
 def main() -> None:
+    config.load_camera_profile_overrides()
     print("=" * 60)
     print("KALIBRASI STEREO KAMERA (PAPAN CATUR 2.5 CM)")
     print("=" * 60)

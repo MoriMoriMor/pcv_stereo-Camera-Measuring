@@ -62,6 +62,7 @@ def _estimate_writer_fps(
 
 
 def main() -> None:
+    config.load_camera_profile_overrides()
     print("=" * 66)
     print("PENGUKURAN 3D STEREO KAMERA vs SINGLE KAMERA + FPS")
     print("=" * 66)

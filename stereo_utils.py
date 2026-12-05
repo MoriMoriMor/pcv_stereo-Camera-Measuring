@@ -97,18 +97,22 @@ class StereoCameraReader:
 
     def __init__(
         self,
-        camera_mode: str = config.CAMERA_MODE,
-        video_source: str = config.VIDEO_SOURCE,
-        video_source_right: Optional[str] = config.VIDEO_SOURCE_RIGHT,
-        swap_left_right: bool = config.SWAP_LEFT_RIGHT,
+        camera_mode: Optional[str] = None,
+        video_source: Optional[str] = None,
+        video_source_right: Optional[str] = None,
+        swap_left_right: Optional[bool] = None,
     ) -> None:
-        self.camera_mode = camera_mode
-        self.video_source = video_source
-        self.video_source_right = video_source_right
-        self.swap_left_right = swap_left_right
+        self.camera_mode = camera_mode if camera_mode is not None else config.CAMERA_MODE
+        self.video_source = video_source if video_source is not None else config.VIDEO_SOURCE
+        self.video_source_right = (
+            video_source_right if video_source_right is not None else config.VIDEO_SOURCE_RIGHT
+        )
+        self.swap_left_right = (
+            swap_left_right if swap_left_right is not None else config.SWAP_LEFT_RIGHT
+        )
         self.cap_main: Optional[cv2.VideoCapture] = None
         self.cap_right: Optional[cv2.VideoCapture] = None
-        self.is_video_file = str(video_source).lower() != "camera"
+        self.is_video_file = str(self.video_source).lower() != "camera"
 
     def open(self) -> bool:
         if self.is_video_file:
