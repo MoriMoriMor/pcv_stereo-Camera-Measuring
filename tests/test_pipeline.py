@@ -196,7 +196,7 @@ def test_calibration_and_measurement() -> None:
         120.0,
         True,
     )
-    assert hud.shape[0] == 480 and hud.shape[1] == 640 + 410
+    assert hud.shape[0] == 480 and hud.shape[1] == 640 + 345
 
     # Uji pembuatan grafik PNG dari baris sampel
     sample_rows = [

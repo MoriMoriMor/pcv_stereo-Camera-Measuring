@@ -68,14 +68,14 @@ def generate_comparison_chart(rows: List[Dict[str, str]], out_png: Path) -> None
 
         cv2.putText(canvas, label, (gx, base_y + 24), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (230, 235, 240), 1, cv2.LINE_AA)
 
-    cv2.rectangle(canvas, (70, 535), (92, 555), (0, 220, 160), -1)
-    cv2.putText(canvas, "Stereo (cm)", (100, 551), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (235, 240, 245), 1)
-    cv2.rectangle(canvas, (250, 535), (272, 555), (255, 160, 40), -1)
-    cv2.putText(canvas, "Single (cm)", (280, 551), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (235, 240, 245), 1)
+    cv2.rectangle(canvas, (70, 545), (86, 560), (0, 220, 160), -1)
+    cv2.putText(canvas, "Stereo (cm)", (94, 557), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (235, 240, 245), 1)
+    cv2.rectangle(canvas, (210, 545), (226, 560), (255, 160, 40), -1)
+    cv2.putText(canvas, "Single (cm)", (234, 557), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (235, 240, 245), 1)
     cv2.putText(
         canvas,
         f"FPS -> Total: {mean_col(rows, 'fps_total'):.1f} | Stereo: {mean_col(rows, 'fps_stereo'):.1f} | Single: {mean_col(rows, 'fps_single'):.1f}",
-        (70, 592), cv2.FONT_HERSHEY_SIMPLEX, 0.56, (255, 255, 255), 1, cv2.LINE_AA,
+        (70, 592), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (220, 230, 240), 1, cv2.LINE_AA,
     )
     cv2.imwrite(str(out_png), canvas)
     print(f"[SUKSES] Grafik disimpan: {out_png}")

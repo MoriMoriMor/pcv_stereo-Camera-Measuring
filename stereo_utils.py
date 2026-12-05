@@ -653,19 +653,24 @@ def _draw_target_box(
     cv2.rectangle(canvas, (x1, y1), (x2, y2), color, 2)
     lines = [
         title,
-        f"Jarak: {_fmt_cm(res.jarak_cm)} | T: {_fmt_cm(res.tinggi_cm)}",
-        f"L: {_fmt_cm(res.lebar_cm)} | P: {_fmt_cm(res.panjang_cm)}",
+        f"J:{_fmt_cm(res.jarak_cm)} | T:{_fmt_cm(res.tinggi_cm)}",
+        f"L:{_fmt_cm(res.lebar_cm)} | P:{_fmt_cm(res.panjang_cm)}",
     ]
-    bw, bh = 285, 62
-    lx = max(6, min(canvas.shape[1] - bw - 6, x1))
-    ly = max(bh + 6, y1)
-    cv2.rectangle(canvas, (lx, ly - bh), (lx + bw, ly), (15, 20, 30), -1)
-    cv2.rectangle(canvas, (lx, ly - bh), (lx + bw, ly), color, 1)
+    bw, bh = 215, 46
+    lx = max(4, min(canvas.shape[1] - bw - 4, x1))
+    # Tempatkan label di bawah kotak (atau di dalam bagian bawah kotak bila mepet bawah layar)
+    bottom_limit = canvas.shape[0] - 28
+    if y2 + bh + 4 <= bottom_limit:
+        ly_top = y2 + 2
+    else:
+        ly_top = max(4, min(bottom_limit - bh, y2 - bh - 2))
+    cv2.rectangle(canvas, (lx, ly_top), (lx + bw, ly_top + bh), (15, 20, 30), -1)
+    cv2.rectangle(canvas, (lx, ly_top), (lx + bw, ly_top + bh), color, 1)
     for i, text in enumerate(lines):
         cv2.putText(
-            canvas, text, (lx + 8, ly - bh + 18 + i * 19),
-            cv2.FONT_HERSHEY_SIMPLEX, 0.48, (255, 255, 255) if i > 0 else color,
-            1 if i > 0 else 2, cv2.LINE_AA,
+            canvas, text, (lx + 6, ly_top + 14 + i * 14),
+            cv2.FONT_HERSHEY_SIMPLEX, 0.38, (255, 255, 255) if i > 0 else color,
+            1, cv2.LINE_AA,
         )
 
 
@@ -691,68 +696,70 @@ def draw_measurement_hud(
         for cbbox, clabel, _ in yolo_candidates:
             if cbbox != object_bbox:
                 cv2.rectangle(cam_view, (cbbox[0], cbbox[1]), (cbbox[2], cbbox[3]), (120, 120, 120), 1)
-                cv2.putText(cam_view, clabel, (cbbox[0], max(15, cbbox[1] - 4)),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.42, (180, 180, 180), 1, cv2.LINE_AA)
+                cv2.putText(cam_view, clabel, (cbbox[0], max(14, cbbox[1] - 4)),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.36, (180, 180, 180), 1, cv2.LINE_AA)
 
-    _draw_target_box(cam_view, person_bbox, "INDIVIDU (MAHASISWA)", person_stereo, (0, 255, 170))
-    _draw_target_box(cam_view, object_bbox, f"OBJEK: {object_label}", object_stereo, (0, 190, 255))
+    _draw_target_box(cam_view, person_bbox, "INDIVIDU", person_stereo, (0, 255, 170))
+    _draw_target_box(cam_view, object_bbox, f"OBJEK: {object_label[:14]}", object_stereo, (0, 190, 255))
 
-    cv2.rectangle(cam_view, (0, 0), (cam_view.shape[1], 38), (12, 16, 24), -1)
-    rec_text = "REC" if is_recording else "PREVIEW"
-    rec_color = (0, 60, 255) if is_recording else (180, 180, 180)
-    cv2.circle(cam_view, (18, 19), 6, rec_color, -1)
+    # Bar REC & FPS diperkecil dan dipindah ke bagian bawah frame kamera
+    h, w = cam_view.shape[:2]
+    bar_h = 24
+    cv2.rectangle(cam_view, (0, h - bar_h), (w, h), (12, 16, 24), -1)
+    rec_text = "REC" if is_recording else "PRV"
+    rec_color = (0, 60, 255) if is_recording else (170, 170, 170)
+    cv2.circle(cam_view, (12, h - bar_h // 2), 4, rec_color, -1)
+    sg_txt = f"{fps_single:.0f}" if fps_single < 9999 else "9999+"
     cv2.putText(
         cam_view,
-        f"{rec_text} | FPS: {fps_total:5.1f} (Stereo: {fps_stereo:4.1f} | Single: {fps_single:5.1f})",
-        (32, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.54, (255, 255, 255), 2, cv2.LINE_AA,
+        f"{rec_text} | FPS:{fps_total:4.1f} (St:{fps_stereo:4.1f} | Sg:{sg_txt}) | [P/O] Target [R] Rec [Q] Keluar",
+        (22, h - 7), cv2.FONT_HERSHEY_SIMPLEX, 0.37, (235, 240, 245), 1, cv2.LINE_AA,
     )
 
-    panel_w = 410
-    h = cam_view.shape[0]
+    panel_w = 345
     panel = np.full((h, panel_w, 3), (18, 22, 32), dtype=np.uint8)
 
-    def put(y: int, text: str, col=(235, 240, 245), scale=0.47, thick=1) -> None:
-        cv2.putText(panel, text, (14, y), cv2.FONT_HERSHEY_SIMPLEX, scale, col, thick, cv2.LINE_AA)
+    def put(y: int, text: str, col=(235, 240, 245), scale=0.40, thick=1) -> None:
+        cv2.putText(panel, text, (10, y), cv2.FONT_HERSHEY_SIMPLEX, scale, col, thick, cv2.LINE_AA)
 
     def diff_str(a: Optional[float], b: Optional[float]) -> str:
         return f"{((b - a) / a) * 100.0:+.1f}%" if (a and b is not None) else "N/A"
 
-    put(28, "PERBANDINGAN STEREO vs SINGLE KAMERA", (0, 230, 255), 0.54, 2)
-    cv2.line(panel, (12, 38), (panel_w - 12, 38), (60, 75, 95), 1)
+    put(22, "STEREO vs SINGLE KAMERA", (0, 230, 255), 0.46, 1)
+    cv2.line(panel, (10, 30), (panel_w - 10, 30), (60, 75, 95), 1)
 
-    put(60, "1. INDIVIDU (MAHASISWA)", (0, 255, 170), 0.50, 2)
-    put(80, "Metrik     | Stereo     | Single     | Selisih", (160, 175, 195), 0.42, 1)
+    put(48, "1. INDIVIDU", (0, 255, 170), 0.42, 1)
+    put(64, "Metrik   | Stereo    | Single    | Selisih", (160, 175, 195), 0.36, 1)
     for idx, (name, sv, mv) in enumerate([
         ("Jarak", person_stereo.jarak_cm, person_single.jarak_cm),
         ("Tinggi", person_stereo.tinggi_cm, person_single.tinggi_cm),
         ("Lebar", person_stereo.lebar_cm, person_single.lebar_cm),
         ("Panjang", person_stereo.panjang_cm, person_single.panjang_cm),
     ]):
-        put(100 + idx * 20, f"{name:<10} | {_fmt_cm(sv):<10} | {_fmt_cm(mv):<10} | {diff_str(sv, mv)}", (235, 240, 245), 0.42)
+        put(81 + idx * 17, f"{name:<8} | {_fmt_cm(sv):<9} | {_fmt_cm(mv):<9} | {diff_str(sv, mv)}", (235, 240, 245), 0.36)
 
-    cv2.line(panel, (12, 172), (panel_w - 12, 172), (50, 62, 80), 1)
-    put(194, f"2. OBJEK ({object_label[:20]})", (0, 190, 255), 0.50, 2)
-    put(214, "Metrik     | Stereo     | Single     | Selisih", (160, 175, 195), 0.42, 1)
+    cv2.line(panel, (10, 144), (panel_w - 10, 144), (50, 62, 80), 1)
+    put(162, f"2. OBJEK ({object_label[:18]})", (0, 190, 255), 0.42, 1)
+    put(178, "Metrik   | Stereo    | Single    | Selisih", (160, 175, 195), 0.36, 1)
     for idx, (name, sv, mv) in enumerate([
         ("Jarak", object_stereo.jarak_cm, object_single.jarak_cm),
         ("Tinggi", object_stereo.tinggi_cm, object_single.tinggi_cm),
         ("Lebar", object_stereo.lebar_cm, object_single.lebar_cm),
         ("Panjang", object_stereo.panjang_cm, object_single.panjang_cm),
     ]):
-        put(234 + idx * 20, f"{name:<10} | {_fmt_cm(sv):<10} | {_fmt_cm(mv):<10} | {diff_str(sv, mv)}", (235, 240, 245), 0.42)
+        put(195 + idx * 17, f"{name:<8} | {_fmt_cm(sv):<9} | {_fmt_cm(mv):<9} | {diff_str(sv, mv)}", (235, 240, 245), 0.36)
 
     if object_single.note:
-        put(314, f"Catatan Single: {object_single.note}", (180, 190, 210), 0.40)
+        put(266, f"Single: {object_single.note}", (180, 190, 210), 0.35)
 
-    thumb_y = 326
-    avail_h = h - thumb_y - 28
-    if avail_h >= 90:
-        put(thumb_y, "PETA KEDALAMAN STEREO (DISPARITY)", (200, 215, 230), 0.43, 1)
-        tw = panel_w - 28
-        th = min(avail_h, int(tw * disp_vis.shape[0] / max(1, disp_vis.shape[1])))
-        panel[thumb_y + 8 : thumb_y + 8 + th, 14 : 14 + tw] = cv2.resize(disp_vis, (tw, th))
+    thumb_y = 282
+    avail_h = h - thumb_y - 12
+    if avail_h >= 80:
+        put(thumb_y, "PETA KEDALAMAN (DISPARITY)", (190, 205, 220), 0.37, 1)
+        tw = panel_w - 20
+        th = min(avail_h - 6, int(tw * disp_vis.shape[0] / max(1, disp_vis.shape[1])))
+        panel[thumb_y + 6 : thumb_y + 6 + th, 10 : 10 + tw] = cv2.resize(disp_vis, (tw, th))
 
-    put(h - 10, "[P/O] Pilih Target  [N] Ganti  [R] Rekam  [Q] Selesai", (140, 160, 185), 0.40)
     return np.hstack([cam_view, panel])
 
 
