@@ -134,11 +134,15 @@ def test_calibration_and_measurement() -> None:
         right_imgs.append(r_img)
 
     calib = kalib_mod.calibrate_from_image_pairs(left_imgs, right_imgs, board_size, square_cm)
+    calib_ok, issues = kalib_mod.evaluate_calibration_quality(calib)
     est_baseline = float(np.linalg.norm(calib["T"]))
     rms = float(calib["rms_stereo"][0])
-    print(f"[TEST] RMS Stereo={rms:.4f} px, Baseline={est_baseline:.2f} cm (true={baseline_cm:.2f})")
-    assert rms < 1.0, f"RMS terlalu besar: {rms}"
-    assert abs(est_baseline - baseline_cm) < 0.8, f"Baseline meleset: {est_baseline}"
+    epi = float(calib["epipolar_err"][0])
+    print(f"[TEST] RMS={rms:.4f} px, EpiY={epi:.4f} px, Baseline={est_baseline:.2f} cm, Valid={calib_ok}")
+    assert calib_ok, f"Kalibrasi tidak valid: {issues}"
+    assert rms < 1.0 and abs(est_baseline - baseline_cm) < 0.8
+    verif = kalib_mod.build_verification_image(left_imgs[0], right_imgs[0], calib)
+    assert verif.shape[0] == 480 and verif.shape[1] == 1280
 
     # Uji DepthAndMeasurementEngine dengan adegan bertekstur sintetis
     engine = DepthAndMeasurementEngine(calib)
