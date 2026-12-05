@@ -34,9 +34,11 @@ stereo-camera-measurement/
 3. Jalankan **`01_kalibrasi_stereo.py`** (`F5`):
    - Ambil **15–20 pasang foto** papan catur dengan variasi sudut dan jarak (tekan **`SPACE`** atau **`A`** untuk auto-capture).
    - Program akan menyimpan `data/stereo_calibration.npz` dan `output/verifikasi_rektifikasi.png`.
-4. Jalankan **`02_ukur_stereo_vs_single.py`** (`F5`):
-   - Pilih kotak **Individu (Mahasiswa)** dan **1 Objek Pilihan** dengan mouse (atau otomatis via YOLOv8 jika `ultralytics` terpasang).
-   - Program otomatis merekam video ke `output/hasil_pengukuran_*.mp4` beserta panel **Stereo vs Single Kamera** dan **FPS**, lalu tekan **`Q`** saat selesai.
+4. Jalankan **`02_ukur_stereo_vs_single.py`** (`F5`), lalu pilih mode di jendela preview:
+   - **`[1]` Rekam Dulu (Hitung Mundur 5 detik):** Cocok saat Anda sendiri & berdiri jauh dari laptop — program merekam video mentah dulu, lalu Anda bisa pilih frame yang pas di laptop, drag kotak **Individu** & **1 Objek Pilihan**, dan memprosesnya menjadi video akhir.
+   - **`[2]` Live Auto-Deteksi:** Kosongkan frame selama 3 detik untuk merekam latar belakang, lalu Anda + 1 objek terpisah masuk ke frame dan otomatis terdeteksi tanpa perlu menyentuh mouse.
+   - **`[3]` Live Manual:** Langsung drag kotak target di layar.
+   - Video akhir tersimpan ke `output/hasil_pengukuran_*.mp4` beserta panel **Stereo vs Single Kamera** dan **FPS**, lalu tekan **`Q`** saat selesai.
 5. (Opsional) Jalankan **`03_analisis_dan_grafik.py`** (`F5`) untuk membuat grafik PNG ringkasan perbandingan.
 
 ---

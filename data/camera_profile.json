@@ -1,0 +1,15 @@
+{
+  "camera_mode": "dual_index",
+  "side_by_side_cam_id": 0,
+  "side_by_side_width": 1280,
+  "side_by_side_height": 480,
+  "left_cam_id": 1,
+  "right_cam_id": 2,
+  "dual_width": 640,
+  "dual_height": 480,
+  "swap_left_right": true,
+  "chessboard_size": [
+    9,
+    6
+  ]
+}

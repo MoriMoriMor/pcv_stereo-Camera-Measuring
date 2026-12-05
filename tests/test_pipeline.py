@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 
 import config
 from stereo_utils import (
+    AutoForegroundDetector,
     DepthAndMeasurementEngine,
     MeasurementResult,
     draw_measurement_hud,
@@ -219,6 +220,13 @@ def test_calibration_and_measurement() -> None:
     ana_mod.generate_comparison_chart(sample_rows, tmp_chart)
     assert tmp_chart.exists()
     tmp_chart.unlink()
+
+    # Uji AutoForegroundDetector dengan latar belakang statis + 2 target terpisah
+    det = AutoForegroundDetector()
+    det.set_background([bg])
+    p_auto, o_auto = det.detect(left_scene, depth_map)
+    assert p_auto is not None and o_auto is not None, "AutoForegroundDetector gagal mendeteksi 2 target"
+    print(f"[TEST] AutoForegroundDetector: person={p_auto}, obj={o_auto}")
     print("[TEST] SEMUA PENGUJIAN PIPELINE LULUS!")
 
 

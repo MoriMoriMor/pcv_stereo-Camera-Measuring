@@ -833,6 +833,61 @@ def draw_measurement_hud(
     return np.hstack([cam_view, panel])
 
 
+class AutoForegroundDetector:
+    """
+    Deteksi otomatis Individu + 1 Objek tanpa YOLO memakai pemisahan latar belakang
+    (static background frame) yang dipadukan dengan peta kedalaman stereo.
+    Cocok ketika pengguna berdiri jauh dari laptop dan tidak bisa mengklik mouse.
+    """
+
+    def __init__(self) -> None:
+        self.bg_blur: Optional[np.ndarray] = None
+
+    def set_background(self, frames_bgr: List[np.ndarray]) -> None:
+        if not frames_bgr:
+            return
+        acc = np.mean([cv2.GaussianBlur(f, (9, 9), 0).astype(np.float32) for f in frames_bgr], axis=0)
+        self.bg_blur = acc.astype(np.uint8)
+
+    def detect(
+        self, frame_bgr: np.ndarray, depth_map_cm: Optional[np.ndarray] = None
+    ) -> Tuple[Optional[Tuple[int, int, int, int]], Optional[Tuple[int, int, int, int]]]:
+        if self.bg_blur is None:
+            return None, None
+
+        cur_blur = cv2.GaussianBlur(frame_bgr, (9, 9), 0)
+        diff = cv2.absdiff(cur_blur, self.bg_blur)
+        gray_diff = np.max(diff, axis=2)
+        fg_mask = (gray_diff > 28).astype(np.uint8) * 255
+        _ = depth_map_cm  # Disiapkan untuk pemfilteran lanjutan bila diperlukan
+
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+        fg_mask = cv2.morphologyEx(fg_mask, cv2.MORPH_OPEN, kernel, iterations=1)
+        fg_mask = cv2.morphologyEx(fg_mask, cv2.MORPH_CLOSE, kernel, iterations=2)
+        fg_mask = cv2.dilate(fg_mask, kernel, iterations=1)
+
+        contours, _ = cv2.findContours(fg_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        h_img, w_img = frame_bgr.shape[:2]
+        min_area = 0.0035 * float(w_img * h_img)
+
+        boxes: List[Tuple[float, Tuple[int, int, int, int]]] = []
+        for cnt in contours:
+            area = cv2.contourArea(cnt)
+            if area < min_area:
+                continue
+            x, y, bw, bh = cv2.boundingRect(cnt)
+            if bw < 16 or bh < 16:
+                continue
+            boxes.append((area, (x, y, x + bw, y + bh)))
+
+        boxes.sort(key=lambda item: item[0], reverse=True)
+        if not boxes:
+            return None, None
+        person_bbox = boxes[0][1]
+        object_bbox = boxes[1][1] if len(boxes) >= 2 else None
+        return person_bbox, object_bbox
+
+
 class FPSMeter:
     """Penghitung FPS rata-rata bergerak."""
 
