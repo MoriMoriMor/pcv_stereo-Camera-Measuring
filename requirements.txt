@@ -1,0 +1,4 @@
+opencv-python>=4.8.0
+numpy>=1.24.0
+# Opsional (untuk deteksi otomatis orang & objek tanpa drag mouse):
+# ultralytics>=8.0.0

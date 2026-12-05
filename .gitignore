@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.npz
+data/calib_images/
+output/*.mp4
+output/*.avi
+output/*.csv
+output/*.png
+!output/.gitkeep
+!data/.gitkeep
+.spyproject/
+.vscode/
+yolov8n.pt
